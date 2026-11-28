@@ -1,0 +1,13 @@
+#include "./frontend/lexer.hpp"
+#include <iostream>
+
+int main() {
+    SirlLexer lexer("./test/test.txt");
+    auto tokens = lexer.tokenize();
+
+    for (const auto& t : tokens) {
+    if (t.lexeme.empty()) continue;   // ← Add this line
+    std::cout << (int)t.ttype << ": " << t.lexeme << " @ " 
+              << t.line << ":" << t.column << "\n";
+}
+}

@@ -1,0 +1,191 @@
+// utils/util.hpp
+#pragma once
+#include <cmath>
+#include <iomanip>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+namespace util {
+namespace types {
+
+struct Range {
+  std::string min;
+  std::string max;
+
+  Range() = default;
+  Range(std::string m, std::string mx) : min(m), max(mx) {}
+
+  // High-performance Base-10^9 block calculator for large bit-widths
+  static std::string powerOfTwoString(size_t width) {
+    if (width == 0)
+      return "1";
+
+    const uint32_t BASE = 1000000000;
+    std::vector<uint32_t> blocks = {1};
+
+    size_t remaining_bits = width;
+    while (remaining_bits > 0) {
+      size_t shift = (remaining_bits > 30) ? 30 : remaining_bits;
+      uint64_t multiplier = 1ULL << shift;
+      uint64_t carry = 0;
+
+      for (size_t i = 0; i < blocks.size(); ++i) {
+        uint64_t product =
+            (static_cast<uint64_t>(blocks[i]) * multiplier) + carry;
+        blocks[i] = product % BASE;
+        carry = product / BASE;
+      }
+      if (carry > 0) {
+        blocks.push_back(carry);
+      }
+      remaining_bits -= shift;
+    }
+
+    std::stringstream ss;
+    ss << blocks.back();
+    for (int i = static_cast<int>(blocks.size()) - 2; i >= 0; --i) {
+      ss << std::setfill('0') << std::setw(9) << blocks[i];
+    }
+    return ss.str();
+  }
+
+  static std::string decrementString(std::string s) {
+    if (s.empty() || s == "0")
+      return "0";
+    int i = static_cast<int>(s.length()) - 1;
+    while (i >= 0 && s[i] == '0') {
+      s[i] = '9';
+      i--;
+    }
+    if (i >= 0) {
+      s[i]--;
+    }
+    // FIXED: Strips leading zeros accurately by checking character array
+    // elements
+    if (s.length() > 1 && s[0] == '0') {
+      s.erase(0, 1);
+    }
+    return s;
+  }
+
+  Range getUnsigned(size_t width) {
+    min = "0";
+    max = (width == 0) ? "0" : decrementString(powerOfTwoString(width));
+    return *this;
+  }
+
+  Range getSigned(size_t width) {
+    if (width == 0) {
+      min = "0";
+      max = "0";
+      return *this;
+    }
+    min = "-" + powerOfTwoString(width - 1);
+    max = decrementString(powerOfTwoString(width - 1));
+    return *this;
+  }
+};
+
+// Base class providing the data fields and interface definitions your AST
+// queries
+struct Type {
+  std::string name;
+  size_t size = 0;
+  bool is_signed = false;
+  size_t width = 0;
+  uint64_t value = 0;
+
+  Type() = default;
+  Type(std::string _name)
+      : name(_name), size(0), is_signed(false), width(0), value(0) {}
+  virtual ~Type() = default;
+
+  virtual std::string getName() = 0;
+  virtual size_t getSize() = 0;
+  virtual bool isSigned() = 0;
+  virtual size_t getWidth() = 0;
+  virtual Range getRange() = 0;
+  virtual size_t getValueBit() = 0;
+  virtual bool isValidType(std::string) = 0;
+};
+
+// Primitive validation engine matching your layout requirements
+struct BasicType : Type {
+  Range range;
+
+  BasicType() = default;
+  BasicType(const std::string &_name) : Type(_name) {
+    if (!isValidType(_name)) {
+      throw std::invalid_argument("Invalid type format: " + _name);
+    }
+  }
+
+  std::string getName() override { return name; }
+
+  std::string getName(std::string &_name) {
+    name = _name;
+    return name;
+  }
+
+  size_t getSize() override { return (width + 7) / 8; }
+
+  // FIXED: Correct string character checking syntax
+  bool isSigned() override {
+    is_signed = name.empty() ? false : (name[0] == 'i');
+    return is_signed;
+  }
+
+  size_t getWidth() override { return width; }
+
+  Range getRange() override {
+    if (isSigned()) {
+      range.getSigned(width);
+    } else {
+      range.getUnsigned(width);
+    }
+    return range;
+  }
+
+  bool isValidType(std::string _type) override {
+    if (_type.empty() || (_type[0] != 'i' && _type[0] != 'u')) {
+      return false;
+    }
+
+    if (_type.length() > 6) {
+      return false;
+    }
+
+    try {
+      size_t parsed_width = std::stoull(_type.substr(1));
+      if (parsed_width > 0 && parsed_width <= 65535) {
+        name = _type;
+        is_signed = (_type[0] == 'i');
+        width = parsed_width;
+        size = getSize();
+        return true;
+      }
+    } catch (...) {
+      return false;
+    }
+    return false;
+  }
+
+  size_t getValueBit() override {
+    if (value == 0)
+      return 1;
+
+    if (is_signed && static_cast<int64_t>(value) < 0) {
+      uint64_t abs_val = (value == 0x8000000000000000ULL)
+                             ? 0x8000000000000000ULL
+                             : -static_cast<int64_t>(value);
+      return static_cast<size_t>(std::log2(abs_val)) + 2;
+    }
+
+    return static_cast<size_t>(std::log2(value)) + 1;
+  }
+};
+
+} // namespace types
+} // namespace util

@@ -1,0 +1,71 @@
+u8 num = 5;
+f32 float = 5.0f;
+bool isBestLanguage = true;
+
+u128 bigNum = 535 + 299 * 500 / 100;
+
+char numList** = "Hello World";
+
+std::vector<type::string> topAI = {"ChatGPT", "Kimi", "Seedance","Grok","Qwen","GLM","Claude"};
+topAI_Comp = ["Google Deepmind","Open Ai","xAI","Moonshot Ai","Alibaba AI","Antropic"];
+
+u8 hex = 0xff00;
+
+u8 bin = 0b1100;
+
+class Sirl{};
+
+struct Node;
+
+struct Node{
+  f32 bad;
+  
+  void ok(){}
+};
+
+for(type::string ai : topAI){
+  printf("{}",ai);
+}
+
+enum Conn{
+  Type(type::string),
+  Value(type::string),
+  Bitrate(u32)
+  Network
+};
+
+if(true){
+  num = 5+6*100;
+}else if(false){
+  num = 99.0;
+}else{
+  num--;
+}
+
+Conn connection;
+connection::Type("IPV4");
+connection::Value("192.168.22:33");
+connection::Bitrate(1024);
+
+
+match(Net){
+  Network => {
+    printf("Connection of Network");
+  }
+  Type(t) => { t == "IPV4" ? printf("V4") : printf("V6");}
+  Bitrate(b) => {printf("Bitrate is {}",b);}
+  default => {}
+}
+
+printf("Sirl is the best language thanks to SIRLC");
+
+void sirlFunc(){
+  printf("Sirl is the best");
+}
+
+void* add(u8 a, f32 b);
+
+void* add(u8 a, f32 b){
+  f32 sum = a + b;
+  return (void)sum; 
+}
